@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NetWatch - Network Monitor</title>
+    <link rel="stylesheet" href="/static/css/style.css">
+    <script src="https://d3js.org/d3.v7.min.js"></script>
+</head>
+<body>
+    <div id="app">
+        <!-- Header -->
+        <header class="header">
+            <div class="logo">
+                <svg width="32" height="32" viewBox="0 0 32 32">
+                    <circle cx="16" cy="16" r="14" fill="none" stroke="#4CAF50" stroke-width="2"/>
+                    <circle cx="16" cy="8" r="3" fill="#4CAF50"/>
+                    <circle cx="8" cy="20" r="3" fill="#4CAF50"/>
+                    <circle cx="24" cy="20" r="3" fill="#4CAF50"/>
+                    <line x1="16" y1="11" x2="10" y2="18" stroke="#4CAF50" stroke-width="2"/>
+                    <line x1="16" y1="11" x2="22" y2="18" stroke="#4CAF50" stroke-width="2"/>
+                </svg>
+                <h1>NetWatch</h1>
+            </div>
+            <nav class="nav">
+                <button class="nav-btn active" data-view="topology">Topology</button>
+                <button class="nav-btn" data-view="devices">Devices</button>
+                <button class="nav-btn" data-view="monitoring">Monitoring</button>
+                <button class="nav-btn" data-view="traffic">Traffic</button>
+                <button class="nav-btn" data-view="automation">Automation</button>
+            </nav>
+            <div class="header-actions">
+                <button id="discover-btn" class="btn btn-primary">
+                    <span class="icon">🔍</span> Discover
+                </button>
+                <button id="refresh-btn" class="btn">
+                    <span class="icon">🔄</span> Refresh
+                </button>
+            </div>
+        </header>
+
+        <!-- Main Content -->
+        <main class="main">
+            <!-- Sidebar -->
+            <aside class="sidebar" id="sidebar">
+                <div class="sidebar-header">
+                    <h3>Network Summary</h3>
+                </div>
+                <div class="summary-stats" id="summary-stats">
+                    <div class="stat">
+                        <span class="stat-value" id="stat-total">0</span>
+                        <span class="stat-label">Devices</span>
+                    </div>
+                    <div class="stat stat-up">
+                        <span class="stat-value" id="stat-up">0</span>
+                        <span class="stat-label">Up</span>
+                    </div>
+                    <div class="stat stat-down">
+                        <span class="stat-value" id="stat-down">0</span>
+                        <span class="stat-label">Down</span>
+                    </div>
+                    <div class="stat stat-alerts">
+                        <span class="stat-value" id="stat-alerts">0</span>
+                        <span class="stat-label">Alerts</span>
+                    </div>
+                </div>
+                
+                <div class="sidebar-section">
+                    <h4>Recent Alerts</h4>
+                    <div id="alerts-list" class="alerts-list"></div>
+                </div>
+                
+                <div class="sidebar-section">
+                    <h4>Networks</h4>
+                    <div id="networks-list" class="networks-list"></div>
+                </div>
+            </aside>
+
+            <!-- Content Area -->
+            <div class="content">
+                <!-- Topology View -->
+                <div id="topology-view" class="view active">
+                    <div class="toolbar">
+                        <div class="toolbar-group">
+                            <button id="zoom-in" class="tool-btn" title="Zoom In">+</button>
+                            <button id="zoom-out" class="tool-btn" title="Zoom Out">-</button>
+                            <button id="zoom-reset" class="tool-btn" title="Reset View">⟲</button>
+                        </div>
+                        <div class="toolbar-group">
+                            <label>
+                                <input type="checkbox" id="show-labels" checked> Labels
+                            </label>
+                            <label>
+                                <input type="checkbox" id="show-status" checked> Status
+                            </label>
+                        </div>
+                        <div class="toolbar-group">
+                            <select id="layout-select">
+                                <option value="force">Force Layout</option>
+                                <option value="radial">Radial Layout</option>
+                                <option value="grid">Grid Layout</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div id="network-map" class="network-map"></div>
+                </div>
+
+                <!-- Devices View -->
+                <div id="devices-view" class="view">
+                    <div class="toolbar">
+                        <input type="text" id="device-search" placeholder="Search devices..." class="search-input">
+                        <select id="device-filter">
+                            <option value="all">All Types</option>
+                            <option value="router">Routers</option>
+                            <option value="switch">Switches</option>
+                            <option value="server">Servers</option>
+                            <option value="host">Hosts</option>
+                            <option value="iot">IoT</option>
+                        </select>
+                        <button id="add-device-btn" class="btn btn-primary">+ Add Device</button>
+                    </div>
+                    <div id="devices-table" class="table-container"></div>
+                </div>
+
+                <!-- Monitoring View -->
+                <div id="monitoring-view" class="view">
+                    <div class="monitoring-grid">
+                        <div class="monitoring-card">
+                            <h3>Health Score</h3>
+                            <div id="health-gauge" class="gauge"></div>
+                        </div>
+                        <div class="monitoring-card">
+                            <h3>Device Status</h3>
+                            <div id="status-chart" class="chart"></div>
+                        </div>
+                        <div class="monitoring-card wide">
+                            <h3>Latency Over Time</h3>
+                            <div id="latency-chart" class="chart"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Traffic View -->
+                <div id="traffic-view" class="view">
+                    <div class="traffic-grid">
+                        <div class="traffic-card">
+                            <h3>Top Talkers</h3>
+                            <div id="top-talkers" class="list"></div>
+                        </div>
+                        <div class="traffic-card">
+                            <h3>Protocol Distribution</h3>
+                            <div id="protocol-chart" class="chart"></div>
+                        </div>
+                        <div class="traffic-card">
+                            <h3>Interface Statistics</h3>
+                            <div id="interface-stats" class="list"></div>
+                        </div>
+                        <div class="traffic-card wide">
+                            <h3>Packet Capture</h3>
+                            <div class="capture-controls">
+                                <input type="text" id="capture-filter" placeholder="Filter expression (e.g., tcp port 80)">
+                                <button id="start-capture" class="btn btn-primary">Start Capture</button>
+                                <button id="stop-capture" class="btn" disabled>Stop</button>
+                            </div>
+                            <div id="capture-results" class="capture-results"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Automation View -->
+                <div id="automation-view" class="view">
+                    <div class="toolbar">
+                        <button id="add-task-btn" class="btn btn-primary">+ New Task</button>
+                        <select id="task-filter">
+                            <option value="all">All Tasks</option>
+                            <option value="enabled">Enabled</option>
+                            <option value="disabled">Disabled</option>
+                        </select>
+                    </div>
+                    <div id="tasks-list" class="tasks-list"></div>
+                </div>
+            </div>
+        </main>
+
+        <!-- Device Detail Panel -->
+        <div id="device-panel" class="panel">
+            <div class="panel-header">
+                <h3 id="panel-title">Device Details</h3>
+                <button class="panel-close" onclick="closePanel()">×</button>
+            </div>
+            <div class="panel-content" id="panel-content"></div>
+        </div>
+
+        <!-- Modal -->
+        <div id="modal" class="modal">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h3 id="modal-title">Modal</h3>
+                    <button class="modal-close" onclick="closeModal()">×</button>
+                </div>
+                <div class="modal-body" id="modal-body"></div>
+                <div class="modal-footer" id="modal-footer"></div>
+            </div>
+        </div>
+
+        <!-- Toast Notifications -->
+        <div id="toast-container" class="toast-container"></div>
+    </div>
+
+    <script src="/static/js/app.js"></script>
+</body>
+</html>
